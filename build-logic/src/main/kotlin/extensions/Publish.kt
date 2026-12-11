@@ -1,5 +1,6 @@
 package extensions
 
+import java.io.File
 import org.gradle.api.Project
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.publish.PublishingExtension
@@ -51,12 +52,20 @@ internal fun Project.configurePublishSigning() {
 
 fun PublishingExtension.configureRepository() {
     repositories {
-        val publishUrl = System.getenv("PUBLISH_URL") ?: return@repositories
-        maven(publishUrl) {
-            name = "bucket"
-            credentials {
-                username = System.getenv("PUBLISH_USERNAME")
-                password = System.getenv("PUBLISH_TOKEN")
+        System.getenv("PUBLISH_URL")?.let { publishUrl ->
+            maven(publishUrl) {
+                name = "bucket"
+                credentials {
+                    username = System.getenv("PUBLISH_USERNAME")
+                    password = System.getenv("PUBLISH_TOKEN")
+                }
+            }
+        }
+        // Local repository for the signed release build: CI uploads this directory
+        // as is to maven.yandex.net.
+        System.getenv("MAVEN_BUNDLE_DIR")?.let { bundleDir ->
+            maven(File(bundleDir).toURI()) {
+                name = "mavenBundle"
             }
         }
     }

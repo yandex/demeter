@@ -1,5 +1,4 @@
 # Demeter
-![Maven Central Version](https://img.shields.io/maven-central/v/com.yandex.demeter/core)
 
 <img src="./screenshots/demeter.png" width="300">
 
@@ -64,6 +63,27 @@ Functionality is provided via profiler plugins:
 | `demeter-profiler-coroutine-tracer-plugin` | Coroutine lifecycle tracing |
 
 **Note**: When using published Maven artifacts (not building from source), you need to explicitly add plugin dependencies in addition to the main profiler dependency.
+
+### Repository
+
+Releases are published to the public Yandex Maven repository `https://maven.yandex.net`. Add the repository to `settings.gradle.kts`, both for the Gradle plugin and for the libraries:
+
+```kotlin
+pluginManagement {
+    repositories {
+        maven { url = uri("https://maven.yandex.net") }
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        maven { url = uri("https://maven.yandex.net") }
+        google()
+        mavenCentral()
+    }
+}
+```
 
 ### Setup with UI
 
