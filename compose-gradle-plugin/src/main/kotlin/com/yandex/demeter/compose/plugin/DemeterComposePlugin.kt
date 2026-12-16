@@ -2,7 +2,6 @@ package com.yandex.demeter.compose.plugin
 
 import com.android.build.api.variant.DslExtension
 import com.yandex.demeter.compose.plugin.DemeterComposeExtension.Companion.NAME
-import com.yandex.demeter.plugin.androidCommon
 import com.yandex.demeter.plugin.androidComponentsCommon
 import com.yandex.demeter.plugin.requireAndroidModule
 import org.gradle.api.Project
@@ -14,6 +13,13 @@ import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
 
 class DemeterComposePlugin : KotlinCompilerPluginSupportPlugin {
+
+    /**
+     * Resolved `enabled` per Android variant name. Kotlin compilations of Android variants
+     * are named after the variant (`freeDebug`), not after the build type (`debug`),
+     * so the build type DSL can't be looked up by compilation name directly.
+     */
+    private val enabledByVariant = mutableMapOf<String, Boolean>()
 
     override fun apply(target: Project) {
         target.requireAndroidModule("Demeter Compose")
@@ -28,8 +34,15 @@ class DemeterComposePlugin : KotlinCompilerPluginSupportPlugin {
             ) { config ->
                 target.objects.newInstance(
                     DemeterComposeExtension::class.java,
-                    config
+                    config,
+                    target
                 )
+            }
+
+            onVariants { variant ->
+                val extension = variant.getExtension(DemeterComposeExtension::class.java)
+                    ?: return@onVariants
+                enabledByVariant[variant.name] = extension.enabled.get()
             }
         }
     }
@@ -53,15 +66,13 @@ class DemeterComposePlugin : KotlinCompilerPluginSupportPlugin {
         kotlinCompilation: KotlinCompilation<*>,
     ): Provider<List<SubpluginOption>> {
         return kotlinCompilation.target.project.provider {
-            val buildTypeEnabled = kotlinCompilation.project.androidCommon.buildTypes
-                .findByName(kotlinCompilation.compilationName)
-                ?.extensions?.findByType(DemeterComposeBuildTypeDslExtension::class.java)
-                ?.enabled
+            val variantEnabled = enabledByVariant[kotlinCompilation.compilationName]
+            // Compilations without own variant (e.g. unit tests) keep using the project setting.
             val projectEnabled = kotlinCompilation.project.extensions
                 .findByType(DemeterComposeProjectDslExtension::class.java)
                 ?.enabled
 
-            val enabled = buildTypeEnabled ?: projectEnabled ?: false
+            val enabled = variantEnabled ?: projectEnabled ?: false
 
             listOf(
                 SubpluginOption(
