@@ -7,6 +7,7 @@ import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.gradle.AppPlugin
 import com.android.build.gradle.LibraryPlugin
+import com.android.build.gradle.api.KotlinMultiplatformAndroidPlugin
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 
@@ -34,10 +35,21 @@ fun Project.requireAndroidApp() {
     }
 }
 
+/**
+ * `true` for modules with `com.android.kotlin.multiplatform.library`.
+ * Such a module has a single Android variant without build types.
+ */
+val Project.isKotlinMultiplatformAndroidLibrary: Boolean
+    get() = plugins.hasPlugin(KotlinMultiplatformAndroidPlugin::class.java)
+
 fun Project.requireAndroidModule(pluginName: String = "Demeter") {
-    if (!plugins.hasPlugin(AppPlugin::class.java) && !plugins.hasPlugin(LibraryPlugin::class.java)) {
+    if (!plugins.hasPlugin(AppPlugin::class.java) &&
+        !plugins.hasPlugin(LibraryPlugin::class.java) &&
+        !isKotlinMultiplatformAndroidLibrary
+    ) {
         throw GradleException("$pluginName plugin must be applied to an Android module " +
-            "('com.android.application' or 'com.android.library'). " +
+            "('com.android.application', 'com.android.library' or " +
+            "'com.android.kotlin.multiplatform.library'). " +
             "Current module '${project.name}' does not have any Android plugin applied.")
     }
 }

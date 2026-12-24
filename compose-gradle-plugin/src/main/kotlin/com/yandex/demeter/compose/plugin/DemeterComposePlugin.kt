@@ -1,8 +1,10 @@
 package com.yandex.demeter.compose.plugin
 
+import com.android.build.api.dsl.KotlinMultiplatformAndroidCompilation
 import com.android.build.api.variant.DslExtension
 import com.yandex.demeter.compose.plugin.DemeterComposeExtension.Companion.NAME
 import com.yandex.demeter.plugin.androidComponentsCommon
+import com.yandex.demeter.plugin.isKotlinMultiplatformAndroidLibrary
 import com.yandex.demeter.plugin.requireAndroidModule
 import org.gradle.api.Project
 import org.gradle.api.provider.Provider
@@ -26,6 +28,10 @@ class DemeterComposePlugin : KotlinCompilerPluginSupportPlugin {
 
         target.extensions.create(NAME, DemeterComposeProjectDslExtension::class.java)
 
+        // A KMP Android library has a single variant without build types: AGP neither adds
+        // the build type DSL nor returns variant extensions, so only the project setting applies.
+        if (target.isKotlinMultiplatformAndroidLibrary) return
+
         target.androidComponentsCommon {
             registerExtension(
                 DslExtension.Builder(NAME)
@@ -47,11 +53,19 @@ class DemeterComposePlugin : KotlinCompilerPluginSupportPlugin {
         }
     }
 
-    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
-        kotlinCompilation.platformType in setOf(
+    override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean {
+        if (kotlinCompilation.project.isKotlinMultiplatformAndroidLibrary) {
+            // Instrument only the Android main compilation. Other targets (e.g. jvm()) don't see
+            // the compile-only Demeter runtime from androidMain, and the compiler plugin fails
+            // on unresolved hooks there. Tests don't need instrumentation.
+            return kotlinCompilation is KotlinMultiplatformAndroidCompilation &&
+                kotlinCompilation.compilationName == KotlinCompilation.MAIN_COMPILATION_NAME
+        }
+        return kotlinCompilation.platformType in setOf(
             KotlinPlatformType.jvm,
             KotlinPlatformType.androidJvm
         )
+    }
 
     override fun getCompilerPluginId(): String =
         "demeter-compose-compiler-plugin"

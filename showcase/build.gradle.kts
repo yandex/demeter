@@ -52,6 +52,7 @@ dependencies {
     implementation(projects.profiler)
     implementation(projects.core)
     implementation(projects.showcaseFeature)
+    implementation(projects.showcaseKmpFeature)
 
     implementation(projects.profilerTracerUiPlugin)
     implementation(projects.profilerInjectUiPlugin)

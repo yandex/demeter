@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import com.yandex.demeter.showcase.DemeterShowCaseApp
 import com.yandex.demeter.showcase.di.component.DaggerShowCaseActivityComponent
 import com.yandex.demeter.showcase.feature.FeatureLayout
+import com.yandex.demeter.showcase.kmp.KmpFeatureLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -59,6 +60,7 @@ class DemeterShowCaseActivity : ComponentActivity() {
             MaterialTheme {
                 Column(modifier = Modifier.systemBarsPadding()) {
                     FeatureLayout()
+                    KmpFeatureLayout()
                     ShowCaseLayout(showCaseViewFactory = showCaseViewFactory)
                 }
             }

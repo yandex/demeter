@@ -28,6 +28,7 @@ include(
     ":profiler-coroutine-tracer-ui-plugin",
     ":compose-compiler-plugin",
     ":showcase-feature",
+    ":showcase-kmp-feature",
     ":flipper",
     ":benchmark",
 )

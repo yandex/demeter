@@ -254,6 +254,32 @@ dependencies {
 
 The app module still owns runtime dependencies such as `profiler-compose-ui-plugin` or `profiler-compose-plugin`. Feature and library modules use `compileOnly` only so compiler-generated references can resolve during compilation without adding Demeter runtime classes to their APK/runtime classpath.
 
+### Kotlin Multiplatform library modules
+
+The Compose Gradle plugin also supports modules with `com.android.kotlin.multiplatform.library`. Such a module has a single Android variant without build types, so the build type DSL above is not available: enable the plugin with the module-level `demeterCompose` block. Only the `main` compilation of the Android target is instrumented, including composables from `commonMain`. Other targets and test compilations are left as is.
+
+```kotlin
+plugins {
+    id("com.android.kotlin.multiplatform.library")
+    id("com.yandex.demeter.compose")
+}
+
+kotlin {
+    sourceSets {
+        androidMain.dependencies {
+            compileOnly("com.yandex.demeter:profiler-compose-plugin:VERSION")
+        }
+    }
+}
+
+demeterCompose {
+    // Enabled only for profiling builds: ./gradlew :app:assembleDebug -PdemeterCompose=true
+    enabled = providers.gradleProperty("demeterCompose").orNull.toBoolean()
+}
+```
+
+The single variant of a KMP library is consumed by every build type of the app, release included. Instrumented code calls the Compose profiler hook directly, so an app without `profiler-compose-plugin` at runtime crashes with `NoClassDefFoundError`. Keep the plugin disabled for release builds and publication, for example by switching it with a Gradle property as above.
+
 ---
 
 ### Custom Reporter
